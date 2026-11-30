@@ -52,3 +52,15 @@ The approval is a form choice by whoever opens the form. It is not
 authenticated, so protect the n8n form (n8n form authentication or a private
 instance) before real use. The regenerated report remains a draft for technician
 review; an audio anomaly is not a diagnosed fault.
+
+## Screenshots of the live run
+
+Workflow in n8n:
+
+![n8n workflow](n8n_flow.png)
+
+Executions tab: the approved run goes through WRITE; the rejected run ends on
+"End - rejected" and WRITE is never executed.
+
+![Approved run](demo_approved.png)
+![Rejected run](demo_rejected.png)
