@@ -3,9 +3,10 @@
 [`AGENTS.md`](../AGENTS.md) gives coding agents the project map, commands,
 frozen files, tool access rules and the checks to run before finishing.
 
-## Request given to OpenCode
+Agent: OpenCode 1.19.6, Build mode, Gemini 3.5 Flash Lite.
+Reviewer: Bally-Stone MOUDIANGO, 30 November 2026.
 
-Run from the repository root, after `opencode` has loaded `AGENTS.md`:
+## Request given to OpenCode
 
 ```text
 Add a unittest module tests/test_n8n_workflow.py that loads
@@ -20,16 +21,25 @@ Follow AGENTS.md: standard unittest, no network, list the test in
 docs/code/README.md, run the full suite and report the result.
 ```
 
-## Review before accepting
+## Review
+
+To check that the tests really protect the approval, the workflow JSON was
+broken on purpose five times (each change reverted afterwards).
+
+| Deliberate break in the workflow | First version | After the requested fix |
+|---|---|---|
+| WRITE connected to the false branch of `Approved?` | Detected | Detected |
+| `and` changed to `or` in `Approved?` | Detected | Detected |
+| WRITE connected directly after `Analysis found?` (no approval) | Detected | Detected |
+| False branch of `Approved?` disconnected (no "Cancelled" page) | **Missed** | Detected |
+| Not-found branch sent to `Human approval` | **Missed** | Detected |
 
 | Check | Result |
 |---|---|
-| Only `tests/test_n8n_workflow.py` and `docs/code/README.md` changed | _to fill_ |
-| No frozen file, secret, WAV or generated analysis in `git diff` | _to fill_ |
-| The test fails if the WRITE node is connected to the false branch (checked by editing the JSON temporarily) | _to fill_ |
-| The test fails if the `and` becomes `or` | _to fill_ |
-| Full suite: passed / skipped / failed | _to fill_ |
-| Changes requested to OpenCode before accepting | _to fill_ |
-| Decision | _accepted / rejected_ |
-
-Commit the accepted change as `S8: OpenCode n8n approval test (reviewed)`.
+| Only `tests/test_n8n_workflow.py` and `docs/code/README.md` changed | Yes |
+| No frozen file, secret, WAV or generated analysis in `git diff` | Yes |
+| Test fails if WRITE is on the false branch | Yes |
+| Test fails if `and` becomes `or` | Yes |
+| Full suite with all dependencies | 76 tests, 14 skipped, 0 failed. On a laptop without `langgraph`, `mcp`, `langdetect` and `fastapi`, unrelated modules fail at import; the 4 new tests pass. |
+| Changes requested to OpenCode before accepting | Test 4 was vacuous: it started from the end nodes, which have no outgoing connections, so it could never fail. Requested to start from the false outputs of `Approved?` and `Analysis found?`. OpenCode fixed it. Lines 103-104 still check from the end nodes; harmless and kept. |
+| Decision | **Accepted** after one requested change |

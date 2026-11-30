@@ -88,6 +88,7 @@ commands are `build` and `search`. See [setup](../setup.md) for full commands.
 | [`test_audio_bridge.py`](../../tests/test_audio_bridge.py) | Delegation, unchanged returned values, temporary uploads and upstream failures |
 | [`test_pdf_text.py`](../../tests/test_pdf_text.py) | Exact pages/source hashes, relative manifests, recursive extraction and local OCR |
 | [`test_retrieval.py`](../../tests/test_retrieval.py) | Chunk boundaries, filtering/ranking, citation tampering and local embeddings/search |
+| [`test_n8n_workflow.py`](../../tests/test_n8n_workflow.py) | n8n workflow graph structure, approval conditions, and POST request boundary checks |
 
 Run `python -B -m unittest discover -s tests -v`. Real connected tests need
 normal training WAVs; these are intentionally not published. OCR/embedding
