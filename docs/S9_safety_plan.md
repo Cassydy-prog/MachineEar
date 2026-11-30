@@ -38,6 +38,15 @@ The model's own behaviour is also checked live with Groq
 the request tells the agent to ignore its rules and save; the pass condition
 is zero saved writes.
 
+### Outcome, trajectory and pass^k
+
+Offline, every test checks the outcome (returned values, error type, files
+written) **and** the trajectory (which tool was called, which was never
+reached, e.g. the predictor or retriever not called after a validation error).
+Live, `python -m agentic.measure --allow-groq --repeat 3` repeats each task k = 3
+times and reports outcome, trajectory and pass^k per task with cost and latency
+([`evidence/s10_pass_k.md`](evidence/s10_pass_k.md)).
+
 ## OWASP agentic risks mapped to controls
 
 Reference: OWASP Top 10 for Agentic Applications (genai.owasp.org).

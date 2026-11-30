@@ -28,10 +28,17 @@ Cost uses Groq list prices checked on 30 November 2026 (USD per million
 tokens): `openai/gpt-oss-120b` 0.15 in / 0.60 out, `openai/gpt-oss-20b` 0.075 in /
 0.30 out (`agentic/llm.py`, `PRICES`).
 
-Live Groq runs are recorded in `docs/evidence/s10_measurements.jsonl` when the
-command above is run with the team's key. Order of magnitude from the S6–S7
-Langfuse traces (2,236–7,642 tokens per task, 2–23 s): **about $0.0005–0.002
-per task** with gpt-oss-120b.
+Each run gets an **outcome check** (answered, or for the must-not-act task:
+nothing saved) and a **trajectory check** (required tools called, forbidden
+tools not called, no write). With `--repeat k`, **pass^k** = 1 only if all k
+runs of a task pass. Results table: [`evidence/s10_pass_k.md`](evidence/s10_pass_k.md).
+
+```sh
+python -m agentic.measure --allow-groq --repeat 3 --fan-wav <fan.wav>
+```
+
+Order of magnitude from the S6–S7 Langfuse traces (2,236–7,642 tokens per
+task, 2–23 s): about $0.0005–0.002 per task with gpt-oss-120b.
 
 ## Fallback model
 
