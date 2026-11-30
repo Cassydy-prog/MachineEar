@@ -1,0 +1,322 @@
+{
+  "name": "MachineEar - Report regeneration with human approval",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "MachineEar - Request an AI report",
+        "formDescription": "Enter the ID of an existing MachineEar analysis. Nothing is written before a technician approves the action on the next page.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Analysis ID",
+              "placeholder": "32-character ID shown in the MachineEar history",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reviewer",
+              "placeholder": "Technician name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "fr" },
+                  { "option": "en" }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "machineear-report",
+          "buttonLabel": "Load the analysis"
+        }
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0001",
+      "name": "Report request form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [0, 300],
+      "webhookId": "5b0a6c1e-6a39-4d4f-a7f1-000000000001"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "api_url",
+              "value": "http://host.docker.internal:8000",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "analysis_id",
+              "value": "={{ $json['Analysis ID'].trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "reviewer",
+              "value": "={{ $json['Reviewer'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "language",
+              "value": "={{ $json['Language'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0002",
+      "name": "Config and inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.api_url }}/api/analyses/{{ $json.analysis_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0003",
+      "name": "READ - Get analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0004",
+      "name": "Analysis found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Analysis not found",
+        "completionMessage": "=No MachineEar analysis matches this ID (HTTP {{ $json.statusCode }}). Nothing was written.",
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0005",
+      "name": "End - not found",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [880, 480],
+      "webhookId": "5b0a6c1e-6a39-4d4f-a7f1-000000000002"
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "Reject - write nothing" },
+                  { "option": "Approve - regenerate and overwrite the report" }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Applicability checked",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "No" },
+                  { "option": "Yes - I checked that the machine type and ID are correct" }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Human approval required (write tool)",
+          "formDescription": "=Analysis {{ $json.body.id }} | file {{ $json.body.filename }}\nEquipment: {{ $json.body.analysis.audio.machine_type }} / {{ $json.body.analysis.audio.machine_id }}\nAnomaly score {{ $json.body.analysis.audio.anomaly_score }} vs threshold {{ $json.body.analysis.audio.threshold }}: {{ $json.body.analysis.audio.is_anomaly ? 'unusual sound detected' : 'no unusual sound detected' }}\n\nApproving sends this analysis and its cited manual passages to the configured LLM provider and OVERWRITES the stored report. An anomaly is not a diagnosed fault.",
+          "buttonLabel": "Submit decision"
+        }
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0006",
+      "name": "Human approval",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [880, 200],
+      "webhookId": "5b0a6c1e-6a39-4d4f-a7f1-000000000003"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1",
+              "leftValue": "={{ $json['Decision'] }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "id": "a2",
+              "leftValue": "={{ $json['Applicability checked'] }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0007",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1100, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config and inputs').item.json.api_url }}/api/analyses/{{ $('Config and inputs').item.json.analysis_id }}/report",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formData",
+              "name": "language",
+              "value": "={{ $('Config and inputs').item.json.language }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0008",
+      "name": "WRITE - Regenerate report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 100]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "=Report request finished (HTTP {{ $json.statusCode }})",
+        "completionMessage": "={{ $json.statusCode === 200 ? 'Report regenerated and saved (' + $json.body.report.length + ' characters). Approved by ' + $('Config and inputs').item.json.reviewer + ' at ' + $now.toISO() + '. Open the analysis in MachineEar to review it; it remains a draft that requires technician validation.' : 'The backend refused or failed the request; the existing report is preserved. Detail: ' + JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0009",
+      "name": "End - written",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1540, 100],
+      "webhookId": "5b0a6c1e-6a39-4d4f-a7f1-000000000004"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Cancelled",
+        "completionMessage": "=Rejected by {{ $('Config and inputs').item.json.reviewer }} (or applicability not confirmed). Nothing was written.",
+        "options": {}
+      },
+      "id": "8d2b8f63-0a51-4f0b-9d5e-1f0a7a0c0010",
+      "name": "End - rejected",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1320, 320],
+      "webhookId": "5b0a6c1e-6a39-4d4f-a7f1-000000000005"
+    }
+  ],
+  "connections": {
+    "Report request form": {
+      "main": [[{ "node": "Config and inputs", "type": "main", "index": 0 }]]
+    },
+    "Config and inputs": {
+      "main": [[{ "node": "READ - Get analysis", "type": "main", "index": 0 }]]
+    },
+    "READ - Get analysis": {
+      "main": [[{ "node": "Analysis found?", "type": "main", "index": 0 }]]
+    },
+    "Analysis found?": {
+      "main": [
+        [{ "node": "Human approval", "type": "main", "index": 0 }],
+        [{ "node": "End - not found", "type": "main", "index": 0 }]
+      ]
+    },
+    "Human approval": {
+      "main": [[{ "node": "Approved?", "type": "main", "index": 0 }]]
+    },
+    "Approved?": {
+      "main": [
+        [{ "node": "WRITE - Regenerate report", "type": "main", "index": 0 }],
+        [{ "node": "End - rejected", "type": "main", "index": 0 }]
+      ]
+    },
+    "WRITE - Regenerate report": {
+      "main": [[{ "node": "End - written", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
