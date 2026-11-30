@@ -22,5 +22,22 @@ services:
       start_period: 30s
       retries: 3
 
+  # S10: Gradio interface on top of the agent (docker compose --profile agent up agent)
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["agent"]
+    command: sh -c "pip install -q -r requirements/agentic.txt -r requirements/gradio.txt && python gradio_app.py"
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-120b}"
+      GROQ_FALLBACK_MODEL: "${GROQ_FALLBACK_MODEL:-openai/gpt-oss-20b}"
+      GRADIO_SERVER_NAME: "0.0.0.0"
+    volumes:
+      - ./docs/evidence:/app/docs/evidence
+
 volumes:
   analyses:

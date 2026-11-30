@@ -1,0 +1,2 @@
+# S10 Gradio interface; add to an environment that already has requirements/agentic.txt.
+gradio>=5,<7

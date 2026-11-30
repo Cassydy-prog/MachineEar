@@ -269,6 +269,14 @@ reads an analysis through the web API, shows it on an n8n approval form and
 regenerates the stored report only after a technician approves it and confirms
 the equipment. See [n8n/README.md](n8n/README.md) to import and run it.
 
+### Evaluation, safety and production (S9, S10)
+
+[docs/S9_safety_plan.md](docs/S9_safety_plan.md) describes the 20 test cases
+(`python -B -m unittest tests.test_s9_evaluation -v`) and maps two OWASP agentic
+risks to their controls. [docs/S10_launch_checklist.md](docs/S10_launch_checklist.md)
+covers the Gradio interface (`gradio_app.py`), cost and latency per task
+(`python -m agentic.measure --allow-groq`) and the fallback model.
+
 Coding agents follow [AGENTS.md](AGENTS.md); the reviewed OpenCode change is
 recorded in [docs/S8_opencode_review.md](docs/S8_opencode_review.md).
 

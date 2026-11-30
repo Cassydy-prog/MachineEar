@@ -51,26 +51,11 @@ def main():
         report_id = executor.register_report(record)
         approval_id = executor.approve_report(report_id, text, reviewer, applicability_checked=True)
         context.update(report_id=report_id, approval_id=approval_id, reviewed_text=text)
-    from openai import OpenAI
-    client = OpenAI(base_url='https://api.groq.com/openai/v1',
-                    api_key=os.environ['GROQ_API_KEY'], timeout=45, max_retries=0)
-    model = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b')
-
-    def model_call(messages, schemas, remaining_tokens):
-        # Leave room for input tokens. Actual total usage is checked after the response.
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages, temperature=0,
-            **({'tools': schemas} if schemas else {}),
-            max_completion_tokens=min(1500, remaining_tokens))
-        message = response.choices[0].message
-        return {'content': message.content,
-                'tool_calls': [{'id': c.id, 'name': c.function.name,
-                                'arguments': c.function.arguments} for c in message.tool_calls or []],
-                'total_tokens': response.usage.total_tokens,
-                'usage_details': {'input': response.usage.prompt_tokens,
-                                  'output': response.usage.completion_tokens,
-                                  'total': response.usage.total_tokens}}
+    from agentic.llm import Meter, groq_client, make_model_call, PRIMARY
+    model = os.environ.get('GROQ_MODEL', PRIMARY)
+    meter = Meter()
+    # Primary model, then GROQ_FALLBACK_MODEL (default openai/gpt-oss-20b) on provider errors.
+    model_call = make_model_call(groq_client(), meter, model)
 
     metadata = {'case': args.case} if args.case else {}
     try:
@@ -78,7 +63,7 @@ def main():
             result = build_agent(model_call, executor, trace=trace, model_name=model).invoke(
                 initial_state(args.goal, 'Trusted host-issued context:\n' + json.dumps(context, ensure_ascii=False)))
             summary = {'status': result['status'], 'steps': result['steps'],
-                       'tool_calls': result['calls'], 'tokens': result['tokens']}
+                       'tool_calls': result['calls'], 'tokens': result['tokens'], **meter.summary()}
             if trace is not None:
                 trace.update(output=summary)
                 summary = {**summary, 'trace_id': trace.trace_id}

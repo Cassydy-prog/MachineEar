@@ -89,6 +89,8 @@ commands are `build` and `search`. See [setup](../setup.md) for full commands.
 | [`test_pdf_text.py`](../../tests/test_pdf_text.py) | Exact pages/source hashes, relative manifests, recursive extraction and local OCR |
 | [`test_retrieval.py`](../../tests/test_retrieval.py) | Chunk boundaries, filtering/ranking, citation tampering and local embeddings/search |
 | [`test_n8n_workflow.py`](../../tests/test_n8n_workflow.py) | n8n workflow graph structure, approval conditions, and POST request boundary checks |
+| [`test_s9_evaluation.py`](../../tests/test_s9_evaluation.py) | S9: the 20 evaluation cases (functional, robustness, security incl. must-not-act) through the real graph and executor |
+| [`test_s10_production.py`](../../tests/test_s10_production.py) | S10: fallback model, list-price cost and per-task metrics with a fake provider |
 
 Run `python -B -m unittest discover -s tests -v`. Real connected tests need
 normal training WAVs; these are intentionally not published. OCR/embedding
@@ -130,6 +132,9 @@ approval trust boundaries and the difference between fixtures and live checks.
 existing validated executor. `agentic/mcp_client.py` demonstrates discovery and
 opt-in real retrieval. `agentic/graph.py` implements a bounded LangGraph loop;
 `agentic/run.py` supplies an explicit opt-in Groq CLI and trusted local review.
+`agentic/llm.py` adds the fallback model and cost accounting, `agentic/service.py`
+runs one task with its metrics, `agentic/measure.py` measures cost and latency
+per task, and `gradio_app.py` is the S10 Gradio interface.
 `agentic/run.py --trace-langfuse` optionally traces graph requests, generations
 and tool invocations. The graph sends curated metrics and generic error statuses.
 See [tracing setup and evidence](../../TRACES.md).
