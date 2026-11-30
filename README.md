@@ -24,8 +24,9 @@ thresholds.
 - **MCP** exposes manual search over a local stdio server.
 - **Interfaces** include a web frontend and backend, plus a Streamlit interface.
   See the [interface guide](docs/interface_guide.md) for feature-specific setup.
-- **Tracing** optionally records operational metrics with Langfuse. The five
-  live assignment traces remain pending.
+- **Tracing** optionally records operational metrics with Langfuse; see
+  [TRACES.md](TRACES.md) for the five traced requests.
+- **n8n** runs report regeneration behind a human approval form.
 
 An unusual sound is an anomaly indication. A technician must review
 observations, manual applicability and maintenance decisions.
@@ -258,9 +259,18 @@ The request, tool definitions and observations, including returned manual
 passages, are sent to Groq when this flag is used. The CLI loads the repository
 `.env` when tracing is enabled. For Langfuse setup, use
 `python -m pip install -r requirements/tracing.txt` and follow
-[TRACES.md](TRACES.md). Tracing is opt-in and records operational metrics. The
-five live traces, corresponding agent demonstrations and technician-approved
-save still need to be completed.
+[TRACES.md](TRACES.md). Tracing is opt-in and records operational metrics.
+TRACES.md lists the five live traces and the fix found in one of them.
+
+### n8n workflow (S7)
+
+[`n8n/machineear_report_approval.json`](n8n/machineear_report_approval.json)
+reads an analysis through the web API, shows it on an n8n approval form and
+regenerates the stored report only after a technician approves it and confirms
+the equipment. See [n8n/README.md](n8n/README.md) to import and run it.
+
+Coding agents follow [AGENTS.md](AGENTS.md); the reviewed OpenCode change is
+recorded in [docs/S8_opencode_review.md](docs/S8_opencode_review.md).
 
 ## Web interface
 
